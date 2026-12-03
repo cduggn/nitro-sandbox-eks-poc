@@ -1,0 +1,4 @@
+.state/
+.cache/
+*.rendered.yaml
+.DS_Store

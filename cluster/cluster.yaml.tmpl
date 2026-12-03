@@ -1,0 +1,35 @@
+# eksctl cluster definition. scripts/up.sh fills the @PLACEHOLDERS@ from config.env and .state/ami-id.
+apiVersion: eksctl.io/v1alpha5
+kind: ClusterConfig
+
+metadata:
+  name: @CLUSTER_NAME@
+  region: @REGION@
+  version: "@K8S_VERSION@"
+  tags:
+    project: @PROJECT_TAG@
+
+vpc:
+  # A NAT gateway costs about $35 a month. Nodes sit in public subnets instead.
+  nat:
+    gateway: Disable
+  clusterEndpoints:
+    publicAccess: true
+    privateAccess: false
+
+# Self-managed node group: eksctl only exposes enclaveEnabled here.
+# A managed node group needs its own launch template with EnclaveOptions.Enabled=true.
+nodeGroups:
+  - name: sandbox
+    ami: @AMI_ID@
+    amiFamily: AmazonLinux2023
+    instanceType: @INSTANCE_TYPE@
+    enclaveEnabled: true
+    desiredCapacity: 1
+    minSize: 1
+    maxSize: 1
+    volumeSize: 30
+    volumeType: gp3
+    privateNetworking: false
+    tags:
+      project: @PROJECT_TAG@
