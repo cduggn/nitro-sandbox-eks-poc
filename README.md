@@ -3,7 +3,7 @@
 A lean proof of concept for AWS Nitro Sandboxes on Amazon EKS, using a custom node AMI instead of EKS Auto Mode.
 A Nitro Sandbox runs one pod in its own Firecracker microVM, isolated by the Nitro hypervisor.
 
-**Status on 2026-12-03:** prepared only. Nothing in this repo has been run against AWS except the read-only pre-flight. No AMI, cluster or budget exists yet.
+**Status on 2026-12-09:** first run complete, see [First run](#first-run). The cluster is deleted. The AMI is kept in `eu-west-2`. No budget alert exists.
 
 ## Moving parts
 
@@ -78,10 +78,29 @@ Three sessions of three hours come to about $3. The same cluster left running co
 - **Public subnets, no NAT gateway.** A NAT gateway costs about $35 a month.
 - **`m6a.xlarge`.** Nitro Sandboxes exclude the `.large` size of every x86 family. This is the cheapest x86 size with 16 GiB. Graviton `m6g.large` is supported at $0.0888 an hour if arm64 is acceptable.
 
+## First run
+
+Run on 2026-12-07 to 2026-12-09 with Kubernetes 1.36.5 on one `m6a.xlarge`.
+
+| Check | Result |
+|---|---|
+| AMI build | 15 minutes 37 seconds. Firecracker, the sandbox shim and the guest image installed. |
+| Node | Joined with `eks.amazonaws.com/nitro-sandbox=true` and 20 sandbox slots. `eksctl` bootstrapped the custom AMI on the self-managed group with no extra configuration. |
+| System pods | CoreDNS, VPC CNI, kube-proxy and metrics-server all ran in the memory left outside the sandbox pool. |
+| Own kernel | Node and plain pod `6.18.65-130.183.amzn2023`; sandboxed pod `6.18.62`. |
+| Start time | Plain pod 3 s, sandboxed pods 6 s, created to Ready, one-second resolution, first image pull included. |
+| Density | 20 sandboxes ran on the node. The 21st and 22nd stayed Pending with `Insufficient eks.amazonaws.com/nitro-sandbox`. |
+| Network-isolated pod | DNS lookup failed and one address was present. |
+| Instance metadata | Inconclusive. The test calls the metadata service without a token, and the node rejects that for every pod with 401. |
+
+Lessons:
+
+- **Tear down in the same sitting.** The cluster stayed up about 48 hours because the AWS session expired before `scripts/down.sh` ran. That cost about $13 before tax against a planned $3.
+- **Packer cannot read an `aws login` session.** The build needed a temporary AWS config whose `credential_process` calls `aws configure export-credentials --format process`. `eksctl` reads the session directly.
+- **The metadata test needs a token request** to show a difference between plain and sandboxed pods.
+
 ## Not yet verified
 
-- The `eksctl` cluster definition has not been validated, because `eksctl` was not installed. `scripts/up.sh --dry-run` does that.
-- Whether `eksctl` bootstraps a custom Amazon Linux 2023 AMI on a self-managed node group without extra configuration. Its documentation says no bootstrap override is needed.
 - How a pod's CPU and memory limits map to sandbox size, and what the memory reservation leaves for ordinary pods on a 16 GiB node.
 - Whether Spot instances work for sandbox nodes.
 
