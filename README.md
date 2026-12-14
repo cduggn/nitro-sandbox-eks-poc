@@ -91,6 +91,8 @@ Run on 2026-12-07 to 2026-12-09 with Kubernetes 1.36.5 on one `m6a.xlarge`.
 | Start time | Plain pod 3 s, sandboxed pods 6 s, created to Ready, one-second resolution, first image pull included. |
 | Density | 20 sandboxes ran on the node. The 21st and 22nd stayed Pending with `Insufficient eks.amazonaws.com/nitro-sandbox`. |
 | Network-isolated pod | DNS lookup failed and one address was present. |
+| Memory at 20 sandboxes | Pod memory requests totalled 7196 Mi, 49% of what the node reports as allocatable. |
+| Cluster admin | The account root user created the cluster and `kubectl` worked with no extra access entry. |
 | Instance metadata | Inconclusive. The test calls the metadata service without a token, and the node rejects that for every pod with 401. |
 
 Lessons:
@@ -104,4 +106,4 @@ Lessons:
 - How a pod's CPU and memory limits map to sandbox size, and what the memory reservation leaves for ordinary pods on a 16 GiB node.
 - Whether Spot instances work for sandbox nodes.
 
-See [docs/preflight.md](docs/preflight.md) for the pre-flight results and [docs/sources.md](docs/sources.md) for where each fact comes from.
+See [docs/architecture.md](docs/architecture.md) for the topology and a comparison with Kata Containers, [docs/preflight.md](docs/preflight.md) for the pre-flight results and [docs/sources.md](docs/sources.md) for where each fact comes from.
