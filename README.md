@@ -108,4 +108,4 @@ Lessons:
 - How a pod's CPU and memory limits map to sandbox size, and what the memory reservation leaves for ordinary pods on a 16 GiB node.
 - Whether Spot instances work for sandbox nodes.
 
-See [docs/architecture.md](docs/architecture.md) for the topology and a comparison with Kata Containers, [docs/preflight.md](docs/preflight.md) for the pre-flight results and [docs/sources.md](docs/sources.md) for where each fact comes from.
+See [docs/decision.md](docs/decision.md) for a go or no-go matrix against Kata Containers and plain containers, [docs/architecture.md](docs/architecture.md) for the topology and how the two microVM designs differ, [docs/preflight.md](docs/preflight.md) for the pre-flight results and [docs/sources.md](docs/sources.md) for where each fact comes from.
