@@ -11,6 +11,6 @@ Each fact used in this repo, with where it comes from. "Read" means the page was
 | Density caps of 5 times the node's vCPUs, no GPU passthrough, `hostPath` resolves inside the sandbox, privileged applies inside the sandbox only | [Considerations](https://docs.aws.amazon.com/eks/latest/userguide/sandboxing-limitations.html) | Read in part |
 | Supported instance types, no extra charge, flex instances excluded | [Isolate workloads with AWS Nitro Sandboxes](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/amazon-ec2-nitro-sandboxes.html) | Read in part |
 | `enclaveEnabled` on self-managed node groups, no bootstrap override for Amazon Linux 2023 custom AMIs | [eksctl source and custom AMI docs](https://github.com/eksctl-io/eksctl) | Read |
-| Cold start of 3.2 to 3.7 seconds against 0.8 to 0.9 for an ordinary pod | Third-party newsletter | Unverified, to be measured by `scripts/test.sh` |
+| Cold start of 3.2 to 3.7 seconds against 0.8 to 0.9 for an ordinary pod | Third-party newsletter | Measured on 2026-12-09: sandboxed 6 s against 3 s for an ordinary pod, one-second resolution, first image pull included |
 
 Not read yet: [Run a pod in isolated mode](https://docs.aws.amazon.com/eks/latest/userguide/sandboxing-isolated-setup.html), [Resource isolation and throttling](https://docs.aws.amazon.com/eks/latest/userguide/sandboxing-resource-isolation.html), and [Download and verify the runtime binaries](https://docs.aws.amazon.com/eks/latest/userguide/sandboxing-download-binaries.html).
