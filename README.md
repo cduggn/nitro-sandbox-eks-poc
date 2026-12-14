@@ -46,6 +46,8 @@ brew install eksctl
 
 `ami/build.sh` checks out a pinned commit of [awslabs/amazon-eks-ami](https://github.com/awslabs/amazon-eks-ami) and runs its Packer build with `enable_pod_isolation=true`. No AMI script is maintained here.
 
+AWS does not publish a ready-made sandbox AMI. Its build documentation says `enable_pod_isolation` stays `false` for published AMIs, and no roadmap item promises one as of 2026-12-14. The only route without a build is EKS Auto Mode.
+
 The build takes the standard EKS Amazon Linux 2023 node image and adds:
 
 - the sandbox runtime shim `containerd-shim-nitro-sandbox-v2`, which also runs as a CRI proxy between kubelet and containerd
