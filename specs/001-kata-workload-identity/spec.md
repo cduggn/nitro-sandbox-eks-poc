@@ -12,7 +12,7 @@
 
 This feature replaces the Nitro Sandboxes example with two Kata Containers examples on Amazon EKS, then uses them to answer one question. When a workload runs in a microVM, what does its identity name, and who vouches for it?
 
-The first example is a standard Kata pod, where one pod maps to one microVM. The second is Agent Substrate, where one worker pod hosts many microVM tasks that start, suspend, and resume. Both run on a node group of EC2 instances with nested virtualization. A SPIFFE implementation issues the identities.
+The first example is a standard Kata pod, where one pod maps to one microVM. The second is Agent Substrate, where one worker pod hosts many microVM tasks that start, suspend, and resume. Both run on EKS, on a node group of EC2 instances with nested virtualization. Open-source SPIRE issues the identities for standard pods. Agent Substrate issues its own.
 
 The deliverable of this phase is the specification. A runnable demo follows in the plan and task phases.
 
@@ -66,7 +66,7 @@ A security engineer issues an SVID to a Kata pod, uses it to authenticate to a v
 
 A security engineer runs Agent Substrate with its microVM backend, then follows one actor through create, suspend, and resume, and records which identity belongs to the worker and which to the actor.
 
-**Why this priority.** It depends on stories 1 and 2 for context, and it carries the highest feasibility risk on EKS.
+**Why this priority.** It depends on stories 1 and 2 for context, and it carries the highest feasibility risk. The project publishes no EKS guide.
 
 **Independent test.** Run the project's counter demo with the microVM sandbox class. Inspect the worker's identity and the actor's identity before and after a resume.
 
@@ -98,7 +98,8 @@ A reviewer reads one table that lists each identity and isolation gap, the evide
 - Kata's containerd configuration does not load on the current EKS Amazon Linux 2023 image. The install notes in the `kata-on-eks` repository flag this as unverified.
 - A node joins after Kata is installed and does not receive the runtime.
 - An SVID expires while the pod is running. The pod must receive a renewed SVID without a restart.
-- The EKS control plane does not allow the two feature gates that Agent Substrate needs.
+- The cluster runs Kubernetes 1.36, where the certificate APIs that Agent Substrate needs are off by default.
+- Agent Substrate's node agent cannot find the image credential provider at the paths it expects. An open upstream issue reports those paths as specific to GKE.
 - An actor's snapshot upload has not finished when its node fails.
 - The AWS session expires before teardown. This happened in the first run and cost about $13.
 
@@ -117,18 +118,18 @@ Platform
 
 Identity for standard Kata pods
 
-- **FR-007** The issuer MUST be SPIFFE compliant and MUST add no recurring cost. An in-cluster self-signed root is acceptable for this demo.
+- **FR-007** The issuer for standard pods MUST be open-source SPIRE, signing from its own self-generated root with no upstream authority, at no recurring cost.
 - **FR-008** The demo MUST run the standard Workload API socket path against a Kata pod and record the result, whether it fails or works.
 - **FR-009** The demo MUST deliver an SVID to a Kata pod through a method that crosses the guest boundary, and MUST document what that method attests.
 - **FR-010** SVIDs MUST have a lifetime of one hour or less and MUST renew without a pod restart.
 - **FR-011** The demo MUST show, with the runc and Kata comparison in user story 2, that the SPIFFE ID is derived from pod attributes and not from the guest.
-- **FR-012** The issuer choice MUST be replaceable. Requirements FR-008 to FR-011 MUST be testable against Defakto if access is available.
+- **FR-012** The issuer MUST be replaceable. Requirements FR-008 to FR-011 MUST be written so that a later run can repeat them against Defakto.
 
 Identity for Agent Substrate
 
-- **FR-013** Before any build work, a feasibility check MUST confirm whether EKS can meet Agent Substrate's Kubernetes requirements.
-- **FR-014** If EKS cannot meet them, user story 3 MUST run on a single nested-virtualization EC2 instance with a local Kubernetes cluster, and the spec MUST record that deviation.
-- **FR-015** Agent Substrate MUST run with its microVM sandbox class. Its hypervisor is Cloud Hypervisor, which is an accepted exception to FR-003.
+- **FR-013** Agent Substrate MUST run on EKS, on Kubernetes 1.37 or later, where the certificate APIs it needs are served by default.
+- **FR-014** Before any build work for story 3, a feasibility check MUST confirm on a live EKS cluster that `PodCertificateRequest` and `ClusterTrustBundle` are served and that a worker can obtain `/dev/kvm`. If the check fails, work on story 3 stops and the finding is recorded. No fallback outside EKS is in scope.
+- **FR-015** Agent Substrate MUST run with its `microvm` sandbox class, which is a Kata guest on Cloud Hypervisor. QEMU is not available in Agent Substrate, so this is a fixed exception to FR-003.
 - **FR-016** The demo MUST record the worker's identity and each actor's identity at create, after suspend, and after resume.
 - **FR-017** The demo MUST record how the two trust domains relate, the cluster's and Agent Substrate's, and whether a verifier can trust both.
 
@@ -155,14 +156,15 @@ Security and cost
 These facts shape the plan. Sources are in [research.md](research.md).
 
 1. **A Workload API socket does not cross into a Kata guest.** virtio-fs does not carry Unix domain sockets between host and guest, and SPIRE's Kubernetes attestor identifies a caller by its process ID on the node. A pod inside a guest has neither. SPIRE and Kata both have open or stale issues on this.
-2. **Defakto inherits the same limit.** Its Kubernetes install ships the same SPIFFE CSI driver and a node agent socket.
-3. **Defakto has no published free tier, trial, or self-serve signup.** It needs no paid certificate authority once you have an organization. Access appears to be through sales.
+2. **Open-source SPIRE is the issuer.** Defakto was the first preference. It publishes no free tier, trial, or self-serve signup, and its Kubernetes install ships the same SPIFFE CSI driver, so it inherits constraint 1.
+3. **SPIRE signs from a self-generated root at no cost** when no upstream authority is configured.
 4. **Two delivery methods are candidates for Kata.** The cert-manager SPIFFE CSI driver writes certificate files, which virtio-fs can carry. A vsock proxy forwards the real Workload API into the guest and documents QEMU only. Neither has been tested here.
 5. **In every method the guest is unattested.** Components outside the guest bind the identity to the pod, service account, or namespace. Evidence from the guest requires confidential computing hardware and an attestation service.
-6. **Agent Substrate's microVM backend is Kata on Cloud Hypervisor only.** It fetches its own guest toolchain and does not use the cluster's Kata install.
+6. **Agent Substrate's microVM backend is Kata on Cloud Hypervisor only.** Release v1.1.0 ships two workers, `ateworker-gvisor` and `ateworker-microvm`. A proposal for a Kata shim worker that would have allowed QEMU was closed without merging in October 2026, because the shim has no checkpoint interface and could not suspend an actor. The microVM worker fetches its own Kata guest kernel and image and does not use the cluster's Kata install.
 7. **Agent Substrate issues actor identities from its own certificate authority.** It does not use SPIRE or a Workload API. A helper outside the sandbox holds the actor's private key.
-8. **Agent Substrate needs Kubernetes 1.36 or later with `PodCertificateRequest` and `ClusterTrustBundle`.** Whether EKS exposes them is unverified. The project has no EKS guide.
-9. **Open-source SPIRE and an in-cluster cert-manager issuer both sign from a self-generated root at no cost.** AWS Private CA costs $50 to $400 a month and is excluded.
+8. **Agent Substrate needs `PodCertificateRequest` and `ClusterTrustBundle`.** Kubernetes 1.37 serves both by default. On 1.36 they need feature gates on the control plane, which EKS does not let a customer set. EKS has offered 1.37 since October 2026. That EKS 1.37 serves both APIs is inferred and must be checked.
+9. **Agent Substrate has code paths for EKS and no EKS guide.** Its source handles ECR credentials, EKS Pod Identity, and S3. An open issue reports credential provider paths that are specific to GKE.
+10. **AWS Private CA is excluded.** It costs $50 to $400 a month.
 
 ## Initial gap register
 
@@ -187,7 +189,7 @@ Story 4 moves this table into its own file and updates the labels.
 - **SC-002** The socket delivery test against a Kata pod produces a recorded result that confirms or corrects constraint 1.
 - **SC-003** A Kata pod authenticates to a verifier with an SVID, and a pod with another identity is rejected.
 - **SC-004** The same pod specification receives the same SPIFFE ID under runc and under Kata.
-- **SC-005** An actor keeps one SPIFFE ID across a suspend and a resume on a different worker, while the worker identity differs.
+- **SC-005** On EKS, an actor keeps one SPIFFE ID across a suspend and a resume on a different worker, while the worker identity differs.
 - **SC-006** The gap register has no row without an evidence label, and every row touched by a completed story is marked measured or corrected.
 - **SC-007** Total AWS spend for the feature stays under $15, and each session ends with an empty leftover report.
 
@@ -203,12 +205,18 @@ Story 4 moves this table into its own file and updates the labels.
 
 - An IAM identity other than the root user is available, or the plan creates one.
 - The Kata install procedure in the `kata-on-eks` repository is the starting point. It is unverified on a live cluster.
-- Open-source SPIRE is the default issuer unless Defakto access is confirmed.
-- Story 3 may run on Kubernetes 1.36 or later while stories 1 and 2 run on any supported version. One cluster for all three is preferred and not required.
+- One EKS cluster on Kubernetes 1.37 serves all three stories.
+- The customer cannot change EKS control plane feature gates.
 - Region choice follows instance availability and the absence of an AWS Config recorder, as in the first run.
+
+## Decisions
+
+| Date | Decision |
+|---|---|
+| 2026-12-15 | The issuer is open-source SPIRE. Defakto is a later comparison |
+| 2026-12-15 | Agent Substrate runs on EKS. No fallback outside EKS |
+| 2026-12-15 | Story 1 uses QEMU. Story 3 uses Cloud Hypervisor, because Agent Substrate supports no other hypervisor |
 
 ## Needs clarification
 
-1. **Defakto access.** Do you have a Defakto organization through work, or should the demo use open-source SPIRE and treat Defakto as a later comparison?
-2. **Agent Substrate off EKS.** If EKS cannot enable the required feature gates, is a single EC2 instance with a local cluster acceptable for story 3?
-3. **Repository name.** `nitro-sandbox-eks-poc` no longer describes the content. Rename it, or keep it and treat Nitro as phase zero?
+1. **Repository name.** `nitro-sandbox-eks-poc` no longer describes the content. Rename it, or keep it and treat Nitro as phase zero?

@@ -47,8 +47,13 @@ Read from the repository at `main` and release v1.1.0, dated 2026-12-15.
 | Install is a Go command-line tool with PostgreSQL and an object store. The smallest install is one node on kind | Sourced | [quickstart](https://github.com/agent-substrate/substrate/blob/main/docs/get-started/quickstart.md) |
 | No EKS guide. Open issues cover GKE-specific credential paths and autoscaling on the KVM device | Sourced | Issues [2669](https://github.com/agent-substrate/substrate/issues/2669), [2691](https://github.com/agent-substrate/substrate/issues/2691), [1782](https://github.com/agent-substrate/substrate/issues/1782) |
 | Snapshots upload as plaintext. On S3 one node credential reads the whole bucket. Worker scrub between actors is in progress. Workers run as root with `SYS_ADMIN` and unconfined seccomp | Sourced | [security](https://github.com/agent-substrate/substrate/blob/main/docs/security/security.md), issues [3998](https://github.com/agent-substrate/substrate/issues/3998), [4126](https://github.com/agent-substrate/substrate/issues/4126) |
+| Release v1.1.0 ships only `ateworker-gvisor` and `ateworker-microvm`. No QEMU option exists in the tree | Sourced | Repository tree at `main`, 2026-12-15 |
+| A Kata shim worker that named QEMU, Cloud Hypervisor, Firecracker, and Dragonball was proposed and closed unmerged on 2026-10-27. It could not checkpoint, so a suspend crashed the actor | Sourced | [pull request 3224](https://github.com/agent-substrate/substrate/pull/3224), [issue 1738](https://github.com/agent-substrate/substrate/issues/1738) |
+| Kubernetes 1.37 serves both certificate APIs at `v1` by default. On 1.36 they need feature gates on the control plane and every kubelet. 1.35 and earlier do not work | Sourced | [operator install](https://github.com/agent-substrate/substrate/blob/main/docs/guides/operator-install.md) |
+| The source handles ECR credentials, EKS Pod Identity, and S3 | Sourced | `cmd/atelet/internal/credentialprovider/credentialprovider.go`, `cmd/atelet/main.go` |
+| EKS has offered Kubernetes 1.37 since October 2026 | Sourced | [AWS announcement](https://www.amazonaws.cn/en/new/2026/amazon-eks-and-amazon-eks-distro-kubernetes-version-1-37/), [EKS versions](https://docs.aws.amazon.com/eks/latest/userguide/kubernetes-versions.html) |
+| EKS 1.37 serves `PodCertificateRequest` and `ClusterTrustBundle` | Inferred | From the two rows above. Not checked on a cluster |
 | Whether suspend on idle is automatic. The architecture page and the quickstart disagree | Unverified | Same pages |
-| Whether EKS exposes the two feature gates | Unverified | Not checked |
 
 ## Certificate issuance cost
 
