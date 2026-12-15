@@ -3,6 +3,8 @@
 A lean proof of concept for AWS Nitro Sandboxes on Amazon EKS, using a custom node AMI instead of EKS Auto Mode.
 A Nitro Sandbox runs one pod in its own Firecracker microVM, isolated by the Nitro hypervisor.
 
+**Next phase:** the project moves from Nitro Sandboxes to Kata Containers and workload identity. See the draft [feature specification](specs/001-kata-workload-identity/spec.md).
+
 **Status on 2026-12-09:** first run complete, see [First run](#first-run). The cluster is deleted. The AMI is kept in `eu-west-2`. No budget alert exists.
 
 ## Moving parts
